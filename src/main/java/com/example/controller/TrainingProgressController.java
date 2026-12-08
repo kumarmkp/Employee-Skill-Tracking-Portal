@@ -22,7 +22,6 @@ import com.example.service.EmailService;
 
 @RestController
 @RequestMapping("/training-progress")
-@CrossOrigin(origins = "http://localhost:3000")
 public class TrainingProgressController {
 
     @Autowired
