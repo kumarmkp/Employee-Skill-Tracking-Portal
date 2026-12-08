@@ -18,21 +18,18 @@ public class RoleSkillController {
     private RoleSkillRepository roleSkillRepository;
 
 
-    // Get all role skills
     @GetMapping
     public List<RoleSkill> getAllRoleSkills() {
         return roleSkillRepository.findAll();
     }
 
 
-    // Add role skill
     @PostMapping
     public RoleSkill addRoleSkill(@RequestBody RoleSkill roleSkill) {
         return roleSkillRepository.save(roleSkill);
     }
 
 
-    // Get skills by role
     @GetMapping("/{role}")
     public List<RoleSkill> getSkillsByRole(
             @PathVariable String role) {
@@ -41,7 +38,6 @@ public class RoleSkillController {
     }
 
 
-    // Delete role skill
     @DeleteMapping("/{id}")
     public String deleteRoleSkill(
             @PathVariable Long id) {

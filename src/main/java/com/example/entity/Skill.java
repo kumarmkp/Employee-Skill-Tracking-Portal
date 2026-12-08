@@ -1,6 +1,7 @@
 package com.example.entity;
 
 import java.util.List;
+import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -25,19 +26,15 @@ public class Skill {
     @JsonIgnore
     private List<Employee> employees;
 
-    // Default Constructor
     public Skill() {
     }
 
-    // Parameterized Constructor
     public Skill(Long id, String skillName, String category, String description) {
         this.id = id;
         this.skillName = skillName;
         this.category = category;
         this.description = description;
     }
-
-    // Getters and Setters
 
     public Long getId() {
         return id;
@@ -77,5 +74,22 @@ public class Skill {
 
     public void setEmployees(List<Employee> employees) {
         this.employees = employees;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Skill)) {
+            return false;
+        }
+        Skill skill = (Skill) o;
+        return Objects.equals(id, skill.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }
