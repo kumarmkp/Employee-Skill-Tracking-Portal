@@ -19,4 +19,6 @@ public interface TrainingProgressRepository
     );
 
     List<TrainingProgress> findByStatusIn(List<String> statuses);
+
+    void deleteByEmployeeId(Long employeeId);
 }

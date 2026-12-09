@@ -10,4 +10,6 @@ public interface SkillRecommendationNotificationRepository
         extends JpaRepository<SkillRecommendationNotification, Long> {
 
     boolean existsByEmployeeIdAndSkillId(Long employeeId, Long skillId);
+
+    void deleteByEmployeeId(Long employeeId);
 }

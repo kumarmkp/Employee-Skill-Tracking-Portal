@@ -5,12 +5,17 @@ import com.example.entity.Employee;
 import com.example.entity.User;
 import com.example.repository.EmployeeRepository;
 import com.example.repository.UserRepository;
+import com.example.repository.TrainingProgressRepository;
+import com.example.repository.SkillRecommendationNotificationRepository;
 import com.example.service.EmployeeSkillService;
 import com.example.service.EmailService;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Map;
@@ -24,6 +29,12 @@ public class EmployeeController {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private TrainingProgressRepository trainingProgressRepository;
+
+    @Autowired
+    private SkillRecommendationNotificationRepository notificationRepository;
 
     @Autowired
     private EmployeeSkillService employeeSkillService;
@@ -43,33 +54,28 @@ public class EmployeeController {
     public Employee getEmployeeById(@PathVariable Long id) {
         return employeeRepository.findById(id)
                 .orElseThrow(() ->
-                    new RuntimeException("Employee not found"));
+                    new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Employee not found"));
     }
 
     @PostMapping
     public Employee addEmployee(@RequestBody Employee employee) {
 
-        // 1. Save employee details
         Employee savedEmployee = employeeRepository.save(employee);
-
         String email = savedEmployee.getEmail();
 
         if (email != null && !email.isBlank()) {
 
-            // 2. Check whether login account already exists
             User existingUser = userRepository.findByEmail(email);
 
             if (existingUser == null) {
 
-                // 3. Generate initial password
                 String initialPassword =
                         generateInitialPassword(savedEmployee.getName());
 
-                // 4. Encrypt password using BCrypt
                 String encryptedPassword =
                         passwordEncoder.encode(initialPassword);
 
-                // 5. Create employee login account
                 User newUser = new User(
                         savedEmployee.getName(),
                         email,
@@ -77,12 +83,9 @@ public class EmployeeController {
                         "EMPLOYEE"
                 );
 
-                // Link login account with employee ID
                 newUser.setEmployeeId(savedEmployee.getId());
-
                 userRepository.save(newUser);
 
-                // 6. Send login credentials through email
                 String subject =
                         "Welcome - Employee Portal Login Details";
 
@@ -97,14 +100,12 @@ public class EmployeeController {
                         + "Initial Password: " + initialPassword + "\n\n"
                         + "Please log in and change your initial "
                         + "password as soon as possible.\n\n"
-                        + "Regards,\n"
-                        + "Admin Team";
+                        + "Regards,\nAdmin Team";
 
                 emailService.sendEmail(email, subject, message);
 
             } else {
 
-                // Existing login account: do not overwrite its password
                 existingUser.setEmployeeId(savedEmployee.getId());
                 userRepository.save(existingUser);
 
@@ -126,7 +127,6 @@ public class EmployeeController {
         return savedEmployee;
     }
 
-    // Generate initial password using employee's first name
     private String generateInitialPassword(String name) {
 
         if (name == null || name.isBlank()) {
@@ -149,7 +149,8 @@ public class EmployeeController {
 
         Employee existing = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                    new RuntimeException("Employee not found"));
+                    new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Employee not found"));
 
         existing.setName(employee.getName());
         existing.setEmail(employee.getEmail());
@@ -165,16 +166,31 @@ public class EmployeeController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public String deleteEmployee(@PathVariable Long id) {
 
-        employeeRepository.deleteById(id);
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() ->
+                    new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Employee not found"));
 
-        return "Employee deleted successfully";
+        // Remove linked training records
+        trainingProgressRepository.deleteByEmployeeId(id);
+
+        // Remove skill recommendation notifications
+        notificationRepository.deleteByEmployeeId(id);
+
+        // Remove the employee login account
+        userRepository.deleteByEmployeeId(id);
+
+        // Delete employee and its Many-to-Many skill associations
+        employeeRepository.delete(employee);
+
+        return "Employee and related records deleted successfully";
     }
 
     @GetMapping("/{id}/recommend-skills")
     public Map<String, Object> recommendSkills(@PathVariable Long id) {
-
         return employeeSkillService.recommendSkills(id);
     }
 }
